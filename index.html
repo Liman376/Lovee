@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>iloveyoumerejan 💗💗💗💗 — Infinite Love</title>
+<style>
+  :root{
+    --bg1:#fff7fb;
+    --bg2:#ffeef6;
+    --accent:#ff1a7a;
+    --panel: rgba(255,255,255,0.65);
+  }
+  html,body{height:100%;margin:0;padding:0;background:linear-gradient(135deg,var(--bg1),var(--bg2));-webkit-font-smoothing:antialiased;}
+  body{font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;color:var(--accent);display:flex;justify-content:center;padding:18px 12px;box-sizing:border-box;}
+
+  /* Tiled lightweight SVG pattern (hearts + flower) */
+  .pattern {
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><defs><g id='p'><path fill='%23ffd6ea' d='M45 20c8-12 38-12 46 0 8 12-2 28-23 44C46 48 36 32 45 20z'/><path fill='%23ff9ac0' d='M110 20c6-9 24-9 30 0 6 9 0 18-13 29-13-11-23-20-17-29z'/><g transform='translate(12,82)'><circle cx='10' cy='10' r='10' fill='%23fff0f6'/><circle cx='30' cy='10' r='10' fill='%23ffe6f0'/><circle cx='20' cy='0' r='10' fill='%23ffd6e8'/></g></g></defs><rect width='160' height='160' fill='none'/><use href='%23p' x='0' y='0'/></svg>");
+    background-repeat: repeat;
+    background-size: 160px 160px;
+    opacity: 0.18;
+    mix-blend-mode: overlay;
+  }
+
+  .card{
+    position:relative;z-index:1;width:100%;max-width:980px;border-radius:16px;background:var(--panel);
+    padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,0.07);backdrop-filter: blur(6px);
+    overflow:hidden;
+  }
+
+  /* toolbar */
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+  .btn{background:#fff;border:1px solid rgba(0,0,0,0.06);padding:8px 12px;border-radius:10px;font-weight:600;color:var(--accent);cursor:pointer}
+  .small{font-size:13px;padding:6px 10px}
+
+  /* content area that will contain the repeated text */
+  #loveArea{
+    width:100%;height:70vh;overflow:auto;border-radius:10px;padding:12px;background:transparent;
+    font-family: 'Georgia', serif; font-size:18px; line-height:1.5; color:var(--accent);
+    white-space:pre-wrap; word-break:break-word;
+  }
+
+  /* gentle glow for the phrase */
+  .phrase { text-shadow: 0 0 6px rgba(255,105,180,0.15), 0 0 12px rgba(255,20,147,0.06); }
+
+  /* small footer note */
+  .note{font-size:12px;color:#c04078;margin-top:10px}
+  @media (max-width:600px){
+    #loveArea{height:72vh;font-size:16px}
+    .btn{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="pattern" aria-hidden="true"></div>
+
+<div class="card" role="main" aria-label="iloveyoumerejan infinite">
+  <div class="toolbar">
+    <div style="flex:1;min-width:140px;font-weight:700;color:#b3004a">iloveyoumerejan 💗💗💗💗</div>
+
+    <button id="startBtn" class="btn small">Start (infinite)</button>
+    <button id="stopBtn" class="btn small" disabled>Stop</button>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-left:auto">
+      Per line
+      <input id="perLine" type="number" value="6" min="1" max="50" style="width:70px;padding:6px;border-radius:8px;border:1px solid #eee">
+    </label>
+
+    <label style="display:flex;align-items:center;gap:8px">
+      Chunk size
+      <input id="chunkSize" type="number" value="250" min="50" max="2000" style="width:90px;padding:6px;border-radius:8px;border:1px solid #eee">
+    </label>
+
+    <label style="display:flex;align-items:center;gap:8px">
+      Limit
+      <input id="limitNum" type="number" placeholder="0 = infinite" value="0" min="0" style="width:110px;padding:6px;border-radius:8px;border:1px solid #eee">
+    </label>
+  </div>
+
+  <div id="loveArea" tabindex="0" aria-live="polite" aria-atomic="false"></div>
+
+  <div class="note">Tip: set "Limit" to 1000000 to stop after one million repeats. Use "Per line" to control density.</div>
+</div>
+
+<script>
+/*
+ Infinite decorative repeater.
+ - phrase: the phrase repeated
+ - perLine: how many phrases per visual line
+ - chunkSize: count of phrases appended per animation chunk (keeps UI responsive)
+ - limitNum: 0 -> infinite; otherwise stops after that many phrases
+*/
+
+const loveArea = document.getElementById('loveArea');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const perLineInput = document.getElementById('perLine');
+const chunkInput = document.getElementById('chunkSize');
+const limitInput = document.getElementById('limitNum');
+
+const PHRASE = "iloveyoumerejan 💗💗💗💗";
+
+let running = false;
+let written = 0;
+let rafId = null;
+
+function makeLine(perLine){
+  // join phrase with a few spaces; wrap them in span.phrase for style
+  const p = PHRASE;
+  return (Array(perLine).fill(p).join('   '));
+}
+
+function appendChunk(){
+  if (!running) return;
+  const perLine = Math.max(1, Math.min(50, parseInt(perLineInput.value || 6)));
+  const chunkSize = Math.max(20, Math.min(5000, parseInt(chunkInput.value || 250)));
+  const limit = Math.max(0, parseInt(limitInput.value || 0));
+
+  // Build a chunk as lines (so it's not one huge line)
+  const phrasesPerChunk = chunkSize;
+  let fragment = document.createDocumentFragment();
+
+  // We'll create text nodes with newlines so layout wraps nicely
+  let buffer = '';
+  for (let i=0;i<phrasesPerChunk;i++){
+    if (limit !== 0 && written >= limit) {
+      running = false; break;
+    }
+    buffer += makeLine(perLine) + "\n\n";
+    written++;
+  }
+
+  // append as text node (pre-wrap CSS handles newlines)
+  const tn = document.createTextNode(buffer);
+  fragment.appendChild(tn);
+  loveArea.appendChild(fragment);
+
+  // keep simple memory management: clamp scroll to bottom gently
+  // auto-scroll as content grows
+  loveArea.scrollTop = loveArea.scrollHeight;
+
+  // stop if reached limit
+  const limitNow = parseInt(limitInput.value || 0);
+  if (limitNow !== 0 && written >= limitNow) {
+    running = false;
+    stopBtn.disabled = true;
+    startBtn.disabled = false;
+    cancelAnimationFrame(rafId);
+    rafId = null;
+    return;
+  }
+
+  // schedule next chunk
+  rafId = requestAnimationFrame(appendChunk);
+}
+
+// start/stop handlers
+startBtn.addEventListener('click', () => {
+  if (running) return;
+  running = true;
+  written = 0;
+  loveArea.textContent = ''; // clear existing (optional)
+  startBtn.disabled = true;
+  stopBtn.disabled = false;
+  appendChunk();
+});
+
+stopBtn.addEventListener('click', ()=>{
+  running = false;
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+});
+
+// quick auto-start if user wants immediate display
+// (commented out — user will press Start)
+// startBtn.click();
+</script>
+</body>
+</html>
